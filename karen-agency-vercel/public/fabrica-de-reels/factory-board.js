@@ -1,0 +1,194 @@
+/* AI Video Factory · tablero del lote: estado de cada reel (ProductionQueue), puntaje del control de calidad,
+ * storyboard del Director antes de grabar y «Reintentar» por reel o de todos los que fallaron.
+ * Solo interfaz: la lógica de estados está en production-queue.js y la producción en app.js (window.__reelsFactory). */
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const studio = () => window.ReelStudio;
+  const PQ = () => window.ProductionQueue;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const open = new Set();
+  let busy = false;
+  let retrying = false;
+
+  function stagePill(stage) {
+    const st = PQ()?.STAGES[stage] || PQ()?.STAGES.pendiente;
+    return `<span class="fb-pill fb-${esc(stage)}">${st.icon} ${esc(st.label)}</span>`;
+  }
+
+  function storyboard(row) {
+    const plan = row.directorPlan || {};
+    const dirs = plan.stageDirection || [];
+    // Lo que pensó el Director de su propio plan y por qué eligió cada cosa
+    const B = window.DirectorBrain;
+    const decisions = B?.decisionsFor?.(row.__brainKey || B.reelKey(row, Math.max(0, studio()?.state?.rows?.indexOf(row) ?? 0))) || [];
+    const TYPE = { scene: 'Escena', template: 'Plantilla', transition: 'Transición' };
+    const whyList = decisions.filter(d => d.why).slice(0, 8).map(d => `<li><b>${esc(TYPE[d.type] || d.type)} ${esc(d.option)}</b>${d.why.text && !['avatar', 'apoyo'].includes(d.why.text) ? ` para «${esc(d.why.text.slice(0, 40))}»` : ''}: la red le daba ${Math.round(d.why.net * 100)}%, las reglas ${Math.round(d.why.prior * 100)}%${(d.why.alt || []).length ? ` (también pensó en ${d.why.alt.map(a => `${esc(a.id)} ${Math.round(a.net * 100)}%`).join(', ')})` : ''}</li>`).join('');
+    const mind = (plan.thoughts || []).length || whyList
+      ? `<div class="fb-mind"><p class="fb-meta"><b>🧠 Lo que pensó el Director</b></p><ul class="fb-variants">${(plan.thoughts || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${whyList ? `<details><summary class="fb-meta">Por qué eligió cada cosa</summary><ul class="fb-variants">${whyList}</ul></details>` : ''}</div>`
+      : '';
+    const beats = Array.isArray(plan.beats) ? plan.beats : [];
+    const interRaw = plan.interaction;
+    const interText = interRaw
+      ? (typeof interRaw === 'string' ? interRaw : (interRaw.label || interRaw.type || interRaw.keyword || interRaw.prompt || ''))
+      : '';
+    const interHtml = interText ? `<p class="fb-meta">💬 Interacción / CTA: <b>${esc(interText)}</b></p>` : '';
+    const qc = row.qcReport;
+    const qcHtml = qc ? `<p class="fb-meta">Control de calidad: <b>${esc(qc.status)}</b> · ${Math.round(Number(qc.score) || 0)}/100${(qc.issues || []).length ? ` · ${qc.issues.map(x => esc(x.message)).slice(0, 4).join(' · ')}` : ''}${(qc.repairs || []).length ? `<br>Reparado: ${qc.repairs.map(esc).join(' · ')}` : ''}</p>` : '';
+    const ai = plan.aiReport ? `<p class="fb-meta">La IA respetó: ${(plan.aiReport.respected || []).map(esc).join(', ') || 'nada bloqueado'} · cambió: ${(plan.aiReport.changes || []).map(esc).join(' · ') || '—'}</p>` : '';
+    const ND = window.NarrativeDirector;
+    const variants = (plan.hookVariants || []).length
+      ? `<p class="fb-meta">Aperturas alternativas (del propio guion):</p><ul class="fb-variants">${plan.hookVariants.map(v => `<li><b>${esc(ND?.HOOK_TYPES?.[v.type] || v.type)}:</b> ${esc(v.text)}</li>`).join('')}</ul>`
+      : '';
+    if (!dirs.length) {
+      if (!beats.length) return mind || '<p class="fb-empty">Todavía no hay storyboard: se arma al producir el reel.</p>';
+      const head = `<p class="fb-meta">Video <b>${esc(plan.videoType || plan.style || '—')}</b>${plan.total ? ` · ${Number(plan.total).toFixed(1)} s` : ''}${plan.hookType ? ` · apertura <b>${esc(ND?.HOOK_TYPES?.[plan.hookType] || plan.hookType)}</b>` : ''}</p>`;
+      const bRows = beats.map(b => {
+        const start = Number(b.start || 0);
+        const end = start + Number(b.dur || 0);
+        const role = b.stage || b.role || b.kind || '—';
+        const note = b.sub || b.templateText || '';
+        const text = b.text || '';
+        return `<tr><td>${esc(role)}</td><td>${start.toFixed(1)}–${end.toFixed(1)} s</td><td>${esc(note)}</td><td>${esc(text)}</td></tr>`;
+      }).join('');
+      return `${mind}${head}${interHtml}<table class="fb-table"><thead><tr><th>Etapa / rol</th><th>Tiempo</th><th>Emoción / nota</th><th>Contenido</th></tr></thead><tbody>${bRows}</tbody></table>${variants}${qcHtml}${ai}`;
+    }
+    const head = `<p class="fb-meta">Video <b>${esc(plan.videoType || '—')}</b> · apertura <b>${esc(ND?.HOOK_TYPES?.[plan.hookType] || plan.hookType || '—')}</b>`
+      + ` · perfil ${esc(plan.durationProfile || '—')} · ${plan.voiceSyncedCuts ? 'cortes sincronizados con la voz' : 'cortes por etapa'}</p>`;
+    const rows = dirs.map(d => `<tr><td>${esc(d.stage)}</td><td>${Number(d.start || 0).toFixed(1)}–${(Number(d.start || 0) + Number(d.dur || 0)).toFixed(1)} s</td>`
+      + `<td>${esc(d.emotion || '')}</td><td><span class="fb-bar"><i style="width:${Math.round((Number(d.intensity) || 0) * 100)}%"></i></span></td>`
+      + `<td>${esc(d.shot || '')}</td><td>${d.editorial ? '✍️ texto' : ''}${d.graphic ? ` · ${esc(d.graphic)}` : ''}</td></tr>`).join('');
+    return `${mind}${head}${interHtml}<table class="fb-table"><thead><tr><th>Etapa</th><th>Tiempo</th><th>Emoción</th><th>Intensidad</th><th>Plano</th><th>En pantalla</th></tr></thead><tbody>${rows}</tbody></table>${variants}${qcHtml}${ai}`;
+  }
+
+  function render() {
+    const box = $('factoryBoard');
+    const s = studio()?.state;
+    if (!box || !s || !PQ()) return;
+    const rows = s.rows || [];
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    const sum = PQ().summary(rows);
+    busy = retrying || sum.active > 0 || Boolean(s.exporting);
+    const chips = Object.entries(sum.counts).filter(([, n]) => n > 0)
+      .map(([k, n]) => `<span class="fb-chip fb-${k}">${PQ().STAGES[k].icon} ${esc(PQ().STAGES[k].label)}: <b>${n}</b></span>`).join('');
+    const failed = rows.map((r, i) => i).filter(i => ['error', 'intervencion'].includes(rows[i].production?.stage));
+    const list = rows.map((r, i) => {
+      const p = r.production || { stage: 'pendiente' };
+      const score = Math.round(Number(p.qc?.score) || 0);
+      const qc = p.qc ? `<span class="fb-score ${p.qc.status === 'rechazado' ? 'bad' : score >= 85 ? 'good' : ''}">${score}</span>` : '';
+      const err = p.error ? `<div class="fb-err">${esc(p.error)}</div>` : '';
+      const retry = PQ().canRetry(r) && !busy ? `<button type="button" class="mini-btn" data-fb-retry="${i}">🔁 Reintentar</button>` : '';
+      return `<li class="fb-item${i === s.current ? ' is-current' : ''}">
+        <div class="fb-line">
+          <button type="button" class="fb-open" data-fb-open="${i}" title="Abrir este reel en el editor">#${i + 1} ${esc(String(r.hook || '').slice(0, 70))}</button>
+          ${stagePill(p.stage)} ${qc}
+          <span class="fb-actions"><button type="button" class="mini-btn" data-fb-board="${i}">${open.has(i) ? '▴' : '🎞'} Storyboard</button>${retry}</span>
+        </div>${err}
+        ${open.has(i) ? `<div class="fb-story">${storyboard(r)}</div>` : ''}
+      </li>`;
+    }).join('');
+    box.innerHTML = `${directorPanel(rows, busy)}<div class="fb-head"><strong>🏭 AI Video Factory · producción del lote</strong>
+        <span class="fb-progress">${sum.done}/${sum.total} listos${sum.failed ? ` · ${sum.failed} para revisar` : ''}</span>
+        ${failed.length && !busy ? `<button type="button" class="mini-btn" data-fb-retry-all>🔁 Reintentar ${failed.length} fallido(s)</button>` : ''}</div>
+      <div class="fb-chips">${chips}</div>
+      <ol class="fb-list">${list}</ol>`;
+  }
+
+  const STYLE_LABEL = { auto: 'automático', tarjetas: 'tarjetas + B-roll', charla: 'charla a cámara', avatar: 'avatar + apoyo + plantillas', asistente: 'avatar + asistente' };
+  const VOICE_LABEL = { avatar: 'toda la voz del avatar', free: 'voz gratis', gemini: 'voz Gemini' };
+  const BRAIN_TYPE = { scene: 'escena', template: 'plantilla', transition: 'transición', style: 'estilo' };
+
+  /** Lo que está trabajando el Director: cliente, rubro, estilo, voz, el paso actual y lo que aprendió su red. */
+  function directorPanel(rows, busy) {
+    const F = window.__reelsFactory;
+    const lib = window.ReelsIdeaLibrary;
+    const topic = F?.clientTopicId?.() || '';
+    const topicLabel = lib?.themes?.find(x => x.id === topic)?.label || topic || 'sin rubro';
+    const client = studio()?.state?.clientContext?.name || '';
+    const on = $('directorModeToggle')?.checked;
+    const armed = on && window.__reelsDirectorArmed === true;
+    let voice = '';
+    try { voice = localStorage.getItem('ks-director-voice') || ''; } catch (_) {}
+    const style = $('directorStyleSelect')?.value || 'auto';
+    const len = $('directorLengthSelect')?.value === 'largo' ? 'largo' : 'corto';
+    const state = !on ? '⏸ apagado' : armed ? '🟢 trabajando' : '⏸ en pausa (no arranca solo al recargar)';
+    const now = window.__reelsFactoryNow;
+    const nowLine = busy && now && Date.now() - now.at < 120000 ? `<p class="fb-meta">Ahora: <b>reel #${now.index + 1}</b> · ${esc(now.msg)}</p>` : '';
+    const off = F?.offTopicRows?.() || [];
+    const offTopics = [...new Set(off.map(i => lib?.themes?.find(x => x.id === rows[i]?.topicId)?.label || rows[i]?.topicId))].join(', ');
+    const offLine = off.length ? `<p class="fb-err">⚠️ ${off.length} guion(es) son de ${esc(offTopics)}, no de ${esc(topicLabel)}. ${busy ? '' : '<button type="button" class="mini-btn" data-fb-topic>🔄 Cambiar por guiones del rubro</button>'}</p>` : '';
+    const B = window.DirectorBrain?.unifiedSummary?.() || window.DirectorBrain?.summary?.();
+    const fmt = r => { const [t, id] = r.key.split(':'); return `${BRAIN_TYPE[t] || t} ${esc(id)} (${Math.round(r.avg * 100)}%)`; };
+    const c = B?.counts || {};
+    const rb = B?.reelBrain;
+    const rbParts = [];
+    if (rb?.productions) rbParts.push(`${rb.productions} producción(es)`);
+    rbParts.push(`${c.real || 0} señal(es) reales`);
+    if (rb?.best?.interactionType?.length) rbParts.push(`interacciones top: ${rb.best.interactionType.slice(0, 2).map(x => `${esc(x.value)} (${x.score}/10)`).join(', ')}`);
+    if (rb?.best?.directorStyle?.length) rbParts.push(`estilos top: ${rb.best.directorStyle.slice(0, 2).map(x => `${esc(x.value)} (${x.score}/10)`).join(', ')}`);
+    const rbLine = (rb?.productions || rb?.best?.interactionType?.length || rb?.best?.directorStyle?.length)
+      ? `<p class="fb-meta">📊 Memoria editorial: ${rbParts.join(' · ')}</p>` : '';
+    const lessons = (window.__directorLessons || []).slice(0, 2);
+    const brain = B ? `<p class="fb-meta">🧠 Red del Director · conocimiento base: ${c.base ? `${c.base} ejemplos estudiados` : 'cargando…'} · autocrítica: ${c.self || 0} · de tus videos: ${c.real || 0} · de tus correcciones: ${c.edits || 0} · confianza en lo aprendido ${Math.round((B.trust || 0) * 100)}%</p>`
+      + `${B.best.length ? `<p class="fb-meta">Le funciona: ${B.best.map(fmt).join(', ')}${B.worst.length ? ` · evita: ${B.worst.map(fmt).join(', ')}` : ''}</p>` : ''}`
+      + `${rbLine}`
+      + `${lessons.length ? `<p class="fb-meta">${lessons.map(esc).join(' ')}</p>` : ''}` : '';
+    const startBtn = !armed && !busy ? '<button type="button" class="mini-btn accent-mini" data-fb-start>🎬 Armar con el Director</button>' : '';
+    return `<div class="fb-director"><div class="fb-head"><strong>🎬 Director${client ? ` · ${esc(client)}` : ''} · rubro ${esc(topicLabel)}</strong><span class="fb-progress">${state}</span>${startBtn}</div>
+      ${on ? `<p class="fb-meta">Estilo <b>${esc(STYLE_LABEL[style] || style)}</b> · duración <b>${len}</b>${voice ? ` · ${esc(VOICE_LABEL[voice] || voice)}` : ''}</p>` : ''}
+      ${nowLine}${offLine}${brain}</div>`;
+  }
+
+  async function retry(indexes) {
+    const F = window.__reelsFactory;
+    if (!F || busy) return;
+    retrying = true;
+    render();
+    try { for (const i of indexes) await F.retryReel(i); }
+    finally { retrying = false; render(); }
+  }
+
+  function bind() {
+    const box = $('factoryBoard');
+    if (!box) return;
+    box.addEventListener('click', e => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.fbBoard != null) { const i = Number(t.dataset.fbBoard); open.has(i) ? open.delete(i) : open.add(i); render(); }
+      else if (t.dataset.fbRetry != null) retry([Number(t.dataset.fbRetry)]);
+      else if (t.dataset.fbStart != null) window.ReelDirector?.start?.().then(render);
+      else if (t.dataset.fbTopic != null) {
+        const n = window.__reelsFactory?.replaceScriptsForClient?.();
+        if (n) studio()?.toast?.(`🔄 ${n} guion(es) nuevos del rubro del cliente`);
+        render();
+      }
+      else if (t.dataset.fbRetryAll != null) {
+        const rows = studio()?.state?.rows || [];
+        retry(rows.map((r, i) => i).filter(i => ['error', 'intervencion'].includes(rows[i].production?.stage)));
+      } else if (t.dataset.fbOpen != null) {
+        const s = studio();
+        s.state.current = Number(t.dataset.fbOpen);
+        s.reloadMedia?.();
+        render();
+      }
+    });
+    let pending = 0;
+    const schedule = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; render(); }); };
+    window.addEventListener('reels:production', schedule);
+    window.addEventListener('reels:project-change', schedule);
+    window.addEventListener('ks:strategy', schedule); // cambió el cliente o su rubro
+    ['directorModeToggle', 'directorStyleSelect', 'directorLengthSelect'].forEach(id => $(id)?.addEventListener('change', schedule));
+    // Mientras la fábrica trabaja, el paso actual del Director se actualiza solo
+    setInterval(() => { if (busy) schedule(); }, 1500);
+    // Al recargar, lo que quedó a medias vuelve a «pendiente» (los clips no sobreviven a la recarga)
+    const rows = studio()?.state?.rows || [];
+    if (PQ()?.normalizeAfterReload(rows)) studio()?.changed?.();
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 0));
+  else setTimeout(bind, 0);
+  window.FactoryBoard = Object.freeze({ render });
+})();

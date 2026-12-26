@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/fabrica-de-reels", "destination": "/fabrica-de-reels/index.html" },
+    { "source": "/fabrica-de-reels/", "destination": "/fabrica-de-reels/index.html" },
+    { "source": "/agency-assets/(.*)", "destination": "/agency/$1" },
+    { "source": "/agency", "destination": "/agency/index.html" },
+    { "source": "/portal", "destination": "/agency/index.html" },
+    { "source": "/client", "destination": "/agency/client.html" },
+    { "source": "/client/(.*)", "destination": "/agency/client.html" },
+    { "source": "/admin", "destination": "/agency/admin.html" },
+    { "source": "/admin/(.*)", "destination": "/agency/admin.html" },
+    { "source": "/soporte", "destination": "/agency/soporte.html" },
+    { "source": "/politica-de-privacidad", "destination": "/privacy.html" },
+    { "source": "/terminos-y-condiciones", "destination": "/terms.html" },
+    { "source": "/", "destination": "/agency/index.html" }
+  ]
+}

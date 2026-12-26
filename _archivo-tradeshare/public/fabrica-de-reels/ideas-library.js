@@ -1,0 +1,397 @@
+/* Biblioteca Editorial Interactiva (Offline + Saludos por Hora del Día).
+ * Guiones diseñados para atacar dolores reales, disparar preguntas en comentarios
+ * y solicitar reacciones/palabras clave para contactar y ayudar a los prospectos.
+ */
+(() => {
+  'use strict';
+
+  function getTimeGreetingSlot(date = new Date()) {
+    const h = date.getHours();
+    if (h >= 5 && h < 13) return { id: 'buenos-dias', label: 'Buenos días', badge: 'BUENOS DÍAS' };
+    if (h >= 13 && h < 20) return { id: 'buenas-tardes', label: 'Buenas tardes', badge: 'BUENAS TARDES' };
+    return { id: 'buenas-noches', label: 'Buenas noches', badge: 'BUENAS NOCHES' };
+  }
+
+  const greetingBanks = {
+    'buenos-dias': {
+      label: '☀️ Buenos días (Mañana 05–12h)',
+      tags: '#buenosdias #motivacion #comunidad #reels',
+      items: [
+        { hook: '¡Buenos días! ¿Qué es lo primero que quieres lograr hoy?', reveal: 'No necesitas hacer 20 cosas: elige UNA sola prioridad y cúmplela antes del mediodía. Comenta tu meta de hoy y te respondemos con ánimo 🔥' },
+        { hook: 'Buenos días 👋 ¿Empezaste el día con foco o apagando incendios?', reveal: 'Si sientes que la semana te pasa por encima, respira 1 minuto y ordena tus 3 tareas clave. Reacciona con ☀️ si hoy vas con todo.' },
+        { hook: '¡Buen día! El error de las 9 AM que te roba toda la mañana', reveal: 'Abrir mensajes antes de definir tu objetivo del día te pone en modo reacción. ¿Te pasa seguido? Comenta "SÍ" y te compartimos nuestra rutina.' },
+        { hook: 'Buenos días a los que hoy van a dar ese paso que vienen postergando', reveal: 'El momento perfecto no llega solo, se construye hoy con una decisión pequeña. Deja un 🚀 en comentarios si hoy es tu día.' },
+        { hook: '¡Buenos días! ¿Qué problema quieres resolver esta semana en tu proyecto?', reveal: 'Cuéntanos en comentarios qué te tiene trabado hoy y te escribimos por mensaje directo para ayudarte a destrabarlo 💬' },
+        { hook: 'Buen día ✨ Un recordatorio rápido antes de arrancar tu jornada', reveal: 'Un 1% mejor hoy vale más que un plan perfecto que nunca ejecutas. ¿Qué vas a mejorar hoy? Te leemos abajo 👇' },
+        { hook: '¡Buenos días! ¿Café en mano y sin saber por dónde empezar hoy?', reveal: 'Regla simple de mañana: ataca primero lo que más impacto tiene en tus resultados. Comenta "FOCO" y te enviamos la plantilla diaria.' },
+        { hook: 'Buenos días ☀️ ¿Qué te gustaría celebrar hoy cuando termine el día?', reveal: 'Visualizar tu victoria de hoy cambia por completo tu energía. Escríbela aquí abajo y volvemos a leerla esta noche 🙌' },
+        { hook: '¡Buen día comunidad! Hoy te hago una pregunta directa', reveal: 'Si pudieras solucionar UNA sola cosa de tu negocio o rutina esta mañana, ¿cuál sería? Comenta y te escribimos para ayudarte.' },
+        { hook: 'Buenos días ⚡ Hoy no compites con nadie, solo con tu versión de ayer', reveal: 'Da el primer paso aunque sea pequeño. Reacciona con 💪 si ya estás en movimiento y cuéntanos en qué trabajas hoy.' },
+        { hook: '¡Buenos días! Antes de mirar el celular sin rumbo, mira esto', reveal: 'Tus primeros 30 minutos marcan el ritmo de todo el día. ¿Cuál es tu hábito infaltable de la mañana? Te leemos 👇' },
+        { hook: 'Buen día 🌟 ¿Necesitas una mano para ordenar tus objetivos de hoy?', reveal: 'A veces solo falta una mirada externa para ver el camino claro. Comenta "AYUDA" y te contactamos hoy mismo por privado.' }
+      ]
+    },
+    'buenas-tardes': {
+      label: '🌤 Buenas tardes (Tarde 13–19h)',
+      tags: '#buenastardes #productividad #comunidad #reels',
+      items: [
+        { hook: '¡Buenas tardes! Pausa de 10 segundos: ¿cómo viene tu día hasta ahora?', reveal: 'Si la mañana se desordenó, todavía tienes toda la tarde para darle la vuelta. Comenta del 1 al 10 cómo vas hoy 👇' },
+        { hook: 'Buenas tardes 👋 ¿El bajón de las 3 PM ya te atrapó?', reveal: 'Cambia de tarea 15 minutos, toma agua y elige una acción rápida que puedas cerrar hoy. Reacciona con ⚡ si necesitabas este empujón.' },
+        { hook: '¡Buenas tardes! ¿Ya tachaste tu tarea más importante del día?', reveal: 'Si todavía está pendiente, bloquea 25 minutos ahora mismo y ciérrala sin distracciones. Comenta "HECHO" cuando la termines 🔥' },
+        { hook: 'Buenas tardes comunidad ☕ Momento de chequeo real', reveal: '¿Qué es lo que más tiempo te está consumiendo hoy sin darte resultados? Escríbelo abajo y te respondemos con una solución práctica.' },
+        { hook: '¡Buenas tardes! Todavía estás a tiempo de salvar tu día', reveal: 'No esperes al lunes ni a mañana: una sola llamada, mensaje o publicación hoy puede cambiar tu semana. ¿Qué vas a hacer ahora? 👇' },
+        { hook: 'Buenas tardes 🌤 Pregunta rápida para los que están trabajando a full', reveal: '¿Prefieres resolver lo difícil a la mañana o te inspiras más a la tarde? Vota en comentarios y cuéntanos tu horario pico 💬' },
+        { hook: '¡Buenas tardes! Si hoy sientes que no avanzaste nada, escucha esto', reveal: 'Muchas veces el progreso real no se nota en un solo día, sino en la constancia de no abandonar. Deja un ❤️ si sigues firme.' },
+        { hook: 'Buenas tardes 👋 ¿Te ayudamos a destrabar eso que dejaste pendiente?', reveal: 'Si hay algo en tu negocio o contenido que te frena esta tarde, comenta "QUIERO" y te escribimos por DM para verlo juntos.' },
+        { hook: '¡Buenas tardes! El truco de media tarde para cerrar con resultados', reveal: 'De todas tus tareas abiertas, elige SOLO 2 para terminar antes de las 19h. ¿Cuáles son las tuyas? Te leemos abajo 👇' },
+        { hook: 'Buenas tardes ✨ A mitad de jornada también se agradece lo logrado', reveal: 'Cuenta en comentarios una pequeña victoria que ya tuviste hoy. ¡Queremos celebrarla contigo! 🎉' },
+        { hook: '¡Buenas tardes! ¿Cómo recargas energía cuando el día viene pesado?', reveal: 'Cada persona tiene su ritual de media tarde. Comparte el tuyo abajo para ayudar a alguien de la comunidad 🙌' },
+        { hook: 'Buenas tardes 🚀 Antes de que termine el día laboral, haz esto', reveal: 'Contacta a 1 cliente o retoma 1 conversación importante. Comenta "LISTO" si aceptas el reto y te escribimos con más ideas.' }
+      ]
+    },
+    'buenas-noches': {
+      label: '🌙 Buenas noches (Noche 20–04h)',
+      tags: '#buenasnoches #reflexion #descanso #reels',
+      items: [
+        { hook: '¡Buenas noches! Antes de dormir, suelta lo que no salió perfecto hoy', reveal: 'Hiciste lo mejor que pudiste con la energía que tenías. Comenta "GRACIAS" si hoy aprendiste algo valioso y descansa tranquilo 🌙' },
+        { hook: 'Buenas noches ✨ ¿Cómo cerrarías tu día en una sola palabra?', reveal: 'A veces poner en palabras cómo nos sentimos libera toda la tensión acumulada. Te leemos en los comentarios 👇' },
+        { hook: '¡Buenas noches! El hábito de 3 minutos que cambia tu mañana', reveal: 'Anota ahora tus 3 prioridades para mañana y cierra la mente para descansar de verdad. ¿Lo aplicas? Reacciona con 🌙 si lo vas a probar.' },
+        { hook: 'Buenas noches a los que siguen pensando en sus metas a esta hora', reveal: 'Tu esfuerzo silencioso de hoy está construyendo el resultado de mañana. Comenta 🔥 si tienes un sueño grande en marcha.' },
+        { hook: '¡Buenas noches! Pregunta honesta antes de apagar el teléfono', reveal: '¿Hoy estuviste más cerca de tus objetivos o sentiste que te faltó una estrategia clara? Comenta "GUÍA" y mañana te escribimos para ayudarte.' },
+        { hook: 'Buenas noches 🌌 Descansar también es parte de crecer', reveal: 'Sin descanso no hay claridad ni creatividad. Deja las pantallas en unos minutos y recarga tu energía. ¿A qué hora sueles dormirte? 👇' },
+        { hook: '¡Buenas noches comunidad! ¿Qué fue lo mejor que te pasó hoy?', reveal: 'Entrenar la mente para ver lo bueno antes de dormir transforma tu descanso. Cuéntanos tu momento del día abajo 💬' },
+        { hook: 'Buenas noches 👋 Si hoy fue un día difícil, guarda este mensaje', reveal: 'Un mal día no borra todo lo que ya avanzaste. Mañana es una página nueva. Reacciona con ❤️ si necesitabas leer esto hoy.' },
+        { hook: '¡Buenas noches! ¿Qué tema te gustaría que trabajemos mañana?', reveal: 'Estamos preparando contenido para ayudarte con tus dudas reales. Déjanos tu pregunta en comentarios y te contactamos ✨' },
+        { hook: 'Buenas noches 🌙 El secreto de los que arrancan fuertes cada mañana', reveal: 'No improvisan al despertar: deciden la noche anterior cuál será su primer paso. ¿Cuál será el tuyo mañana? Te leemos 👇' },
+        { hook: '¡Buenas noches! Cierra pendientes mentales y regálate calma', reveal: 'Lo que no se resolvió hoy puede esperar a mañana con cabeza fresca. Comenta "PAZ" si te unes a desconectar ahora 🙌' },
+        { hook: 'Buenas noches ✨ Mañana puede ser el día que cambie tu semana', reveal: 'Si quieres arrancar mañana con ayuda personalizada para tu proyecto, comenta "MAÑANA" y te enviamos un mensaje directo.' }
+      ]
+    }
+  };
+
+  const themes = [
+    {
+      id: 'marketing', label: 'Marketing y Ventas', tags: '#marketing #ventas #negocios #reels',
+      areas: ['ganchos en los primeros 3 segundos','mensajes que convierten en DM','ofertas irresistibles','contenido que trae clientes','prueba social real','páginas de venta','marca personal','seguimiento de leads','anuncios rentables','marketing para negocios locales'],
+      angles: ['dejar de recibir solo likes y empezar a cerrar consultas','responder la objeción del precio sin bajar tu valor','transformar preguntas de clientes en reels virales','mostrar el antes y después real de tu servicio','pedir comentarios con palabra clave para abrir conversaciones','simplificar tu oferta para que se entienda en 5 segundos','activar clientes que ya te consultaron antes','diferenciarte de tu competencia sin competir por precio','crear una serie de 3 reels que eduque y venda','detectar por qué la gente ve tu video pero no escribe'],
+      openers: ['¿Por qué tus videos tienen vistas pero NO ventas en {area}?','El error silencioso en {area} que te hace perder clientes hoy','Si haces {area}, cambia esto YA para {angle}','¿Te pasa que publicas sobre {area} y nadie comenta? Mira esto','La fórmula directa en {area} para {angle}','Deja de regalar atención en {area}: haz esto para {angle}','3 señales de que tu {area} necesita un cambio urgente','¿Cuánto dinero estás dejando en la mesa por descuidar {area}?','Probamos esto en {area} para {angle} y el cambio fue inmediato','La pregunta que multiplica respuestas en {area}']
+    },
+    {
+      id: 'trading', label: 'Trading y Gestión de Riesgo', tags: '#trading #gestionderiesgo #psicotrading #mercados',
+      areas: ['gestión del riesgo','control del stop loss','diario de trading','plan operativo','sobreoperar por ansiedad','racha de pérdidas','tamaño de lote','esperar confirmación','sesiones de alta liquidez','psicología del trader'],
+      angles: ['definir tu pérdida máxima diaria antes de abrir el gráfico','evitar entrar por impulso cuando el precio ya se fue','detectar el error que repite tu diario de operaciones','proteger tu cuenta en una mala semana sin operar por revancha','saber exactamente cuándo NO operar y cerrar la pantalla','separar una regla probada de una corazonada','mantener la calma cuando una operación válida toca stop','construir consistencia paso a paso sin buscar golpes de suerte','revisar tus 10 últimas entradas con total honestidad','preparar tu rutina de pre-mercado en 10 minutos'],
+      openers: ['¿Por qué una sola mala tarde borra toda tu semana en {area}?','El error #1 en {area} que quema cuentas nuevas cada día','Antes de abrir tu próxima operación, revisa esto de {area}','¿Te cuesta respetar tus reglas en {area}? Mira este ajuste','La regla de oro en {area} para {angle}','Lo que separa a un trader disciplinado en {area}: {angle}','¿Operas con plan o con emociones en {area}? Respóndete hoy','Deja de buscar indicadores mágicos y arregla tu {area}','El hábito de 5 minutos en {area} para {angle}','¿Cuál es tu mayor freno hoy con {area}?']
+    },
+    {
+      id: 'dinero', label: 'Dinero Personal y Ahorro', tags: '#finanzaspersonales #ahorro #dinero #controlfinanciero',
+      areas: ['presupuesto real','fugas de gastos hormiga','fondo de emergencia','metas de ahorro mensual','compras por impulso','suscripciones invisibles','salir de deudas','ingresos variables','ordenar tus cuentas','hábitos financieros'],
+      angles: ['frenar fugas pequeñas que suman un sueldo al año','armar tu primer fondo de tranquilidad sin ahogarte','aplicar la regla de las 24 horas antes de comprar','organizar ingresos irregulares sin estrés a fin de mes','priorizar qué deuda atacar primero para respirar mejor','detectar en 5 minutos en qué se te va el dinero','separar tu ahorro apenas cobras y no al final','crear un plan mensual realista en menos de 10 minutos','hablar de dinero sin culpa y con números claros','recuperar el control de tu tarjeta este mismo mes'],
+      openers: ['¿Sientes que trabajas todo el mes y el dinero desaparece en {area}?','El fallo cotidiano en {area} que te impide ahorrar','Haz esta prueba hoy en {area} para {angle}','¿Por qué nunca alcanza? Revisa YA tu {area}','El método simple en {area} para {angle}','3 preguntas incómodas sobre tu {area} que te ordenan hoy','Antes de pasar la tarjeta, recuerda esto de {area}','Cómo empezar a ordenar tu {area} sin fórmulas mágicas','¿Cuánto podrías ahorrar este mes ajustando tu {area}?','El primer paso concreto en {area} para {angle}']
+    },
+    {
+      id: 'ia', label: 'IA y Automatización', tags: '#inteligenciaartificial #automatizacion #negocios #ia',
+      areas: ['prompts que sí funcionan','automatizar respuestas y leads','crear contenido en minutos','asistentes para tu negocio','resúmenes y análisis con IA','ahorrar horas operativas','flujos automáticos sin código','atención al cliente 24/7','revisión humana de IA','sistemas de productividad'],
+      angles: ['ahorrar 10 horas a la semana automatizando tareas repetitivas','responder consultas en segundos sin perder el toque humano','armar un sistema de contenido que produzca un mes en 1 hora','escribir prompts con contexto para que la IA no suene robótica','conectar tus formularios y mensajes para no perder ningún lead','detectar qué tareas conviene delegar a la IA hoy mismo','evitar los errores típicos al usar IA sin supervisión','crear plantillas reutilizables para todo tu equipo','ordenar tu operación diaria con herramientas gratuitas','empezar a automatizar sin saber programar'],
+      openers: ['¿Sigues haciendo esto a mano cuando la IA lo resuelve en {area}?','El error que hace que tus resultados en {area} suenen genéricos','Cómo usar {area} hoy para {angle}','¿Cuántas horas pierdes por semana por no aplicar {area}?','El flujo práctico de {area} para {angle}','Si tienes negocio, necesitas dominar {area} este año','Deja de usar prompts sueltos: aplica esto en {area}','Lo que nadie te explica al empezar con {area}','¿Qué tarea de tu negocio te gustaría automatizar en {area}?','La ventaja real de {area} para {angle}']
+    },
+    {
+      id: 'emprendimiento', label: 'Emprendimiento y Negocios', tags: '#emprender #negocios #clientes #crecimiento',
+      areas: ['conseguir clientes constantes','cobrar lo que vale tu trabajo','validar antes de invertir','atención post-venta','delegar tareas clave','diferenciar tu propuesta','cerrar presupuestos','procesos ordenados','errores al escalar','fidelizar compradores'],
+      angles: ['dejar de depender solo del boca en boca para vender','presentar tus precios con seguridad sin miedo al "está caro"','detectar qué frena a tus clientes antes de comprarte','convertir un cliente contento en 3 referidos nuevos','ordenar tus procesos para no ser esclavo de tu negocio','validar una idea en 7 días con clientes reales','mejorar tu seguimiento para recuperar presupuestos fríos','poner límites claros y trabajar con mejores clientes','medir rentabilidad real y no solo facturación','construir un sistema predecible de consultas semanales'],
+      openers: ['¿Trabajas 12 horas al día y tu negocio no despega en {area}?','La verdad incómoda sobre {area} que frena a muchos emprendedores','Si quieres crecer este mes, arregla tu {area} para {angle}','¿Por qué tus clientes piden precio y desaparecen en {area}?','El ajuste simple en {area} para {angle}','3 errores caros en {area} que puedes evitar hoy mismo','Cómo pasar de apagar incendios a dominar {area}','¿Qué es lo que más te cuesta hoy en {area}?','La decisión que cambia el juego en {area}: {angle}','No necesitas más horas, necesitas mejor {area}']
+    },
+    {
+      id: 'productividad', label: 'Productividad y Hábitos', tags: '#productividad #habitos #enfoque #organizacion',
+      areas: ['planificación semanal','bloques de foco profundo','cortar distracciones','dejar de procrastinar','energía diaria','prioridades reales','cierre del día','rutina de mañana','reuniones útiles','constancia sin agotarte'],
+      angles: ['terminar lo importante antes del mediodía sin estrés','vencer la procrastinación con la regla de los 2 minutos','recuperar 2 horas al día eliminando interrupciones','elegir máximo 3 prioridades diarias y cumplirlas','diseñar un entorno que haga fácil enfocarte','evitar el agotamiento trabajando con bloques claros','convertir metas grandes en pasos pequeños diarios','cerrar tu jornada sin llevarte pendientes a la cama','retomar el ritmo rápido después de un mal día','sostener la disciplina incluso cuando no hay motivación'],
+      openers: ['¿Terminas el día agotado pero sintiendo que no avanzaste en {area}?','El ladrón silencioso de tu tiempo en {area}','Aplica esta regla de {area} para {angle}','¿Por qué postergas lo más importante? Mira tu {area}','El cambio de 5 minutos en {area} para {angle}','Deja de llenar listas infinitas: usa {area} para {angle}','La diferencia entre estar ocupado y avanzar en {area}','¿Qué hábito de {area} te cuesta más sostener hoy?','Cómo recuperar el foco hoy mismo con {area}','El método realista en {area} para {angle}']
+    },
+    {
+      id: 'creadores', label: 'Creación de Contenido y Redes', tags: '#creadores #reels #instagram #tiktok',
+      areas: ['hooks que frenan el scroll','retención en reels','llamados a la acción','grabar con celular','edición dinámica','series de contenido','subtítulos legibles','constancia sin quemarte','crecer con cuentas chicas','monetizar tu audiencia'],
+      angles: ['atrapar la atención en los primeros 2 segundos del video','hacer preguntas que disparen comentarios reales','grabar 10 reels en una sola tarde por lotes','usar transiciones y sonidos para mantener la retención alta','convertir seguidores silenciosos en clientes que escriben','reciclar tus mejores ideas sin quedarte sin temas','hablar directo a cámara con naturalidad y seguridad','diseñar portadas y textos que se lean al instante','detectar qué formato te trae más seguidores calificados','publicar con estrategia en vez de improvisar cada día'],
+      openers: ['¿Subes reels con esfuerzo y se quedan en 200 vistas por {area}?','El cambio en {area} que duplica tu retención desde hoy','Si creas contenido, domina {area} para {angle}','¿Nadie comenta tus videos? Revisa tu {area}','El truco simple en {area} para {angle}','Deja de copiar tendencias vacías y mejora tu {area}','3 fallos rápidos en {area} que matan el alcance','¿Qué es lo que más te frena al publicar sobre {area}?','Cómo hacer que tu audiencia responda usando {area}','La estructura probada en {area} para {angle}']
+    },
+    {
+      id: 'finanzas', label: 'Educación Financiera', tags: '#educacionfinanciera #finanzas #inversiones #dinero',
+      areas: ['interés compuesto','protegerte de la inflación','diversificación inteligente','liquidez disponible','riesgo y retorno','costos y comisiones ocultas','horizonte a largo plazo','detectar estafas financieras','planificación patrimonial','entender tus números'],
+      angles: ['entender cómo el tiempo multiplica el ahorro constante','no dejar tu dinero quieto perdiendo poder de compra','identificar señales claras de promesas financieras falsas','evaluar riesgo antes de tomar cualquier decisión','comparar opciones con criterios simples y objetivos','calcular cuánto te cuesta una comisión a largo plazo','construir una base sólida antes de buscar complejidad','hacer las preguntas correctas antes de contratar un servicio','separar educación financiera real del ruido en redes','dar tu primer paso ordenado sin miedo a equivocarte'],
+      openers: ['Lo que nadie te enseñó en la escuela sobre {area}','¿Estás perdiendo poder adquisitivo por ignorar {area}?','Entiende {area} en 20 segundos para {angle}','La alerta roja en {area} que debes conocer antes de decidir','Finanzas claras: cómo usar {area} para {angle}','¿Cuál es tu mayor duda hoy sobre {area}?','El mito más caro sobre {area} desmentido con lógica','Antes de mover tu dinero, revisa esto de {area}','Cómo empezar a dominar {area} sin jerga complicada','Un dato clave de {area} para {angle}']
+    },
+    {
+      id: 'psicologia', label: 'Psicología y Mentalidad', tags: '#psicologia #habitos #mentalidad #bienestar',
+      areas: ['límites saludables','vencer el miedo al qué dirán','salir del estancamiento','autoconfianza real','manejar la ansiedad diaria','constancia emocional','diálogo interno','dejar el perfeccionismo','tomar decisiones difíciles','descanso mental'],
+      angles: ['actuar incluso con miedo en vez de esperar sentirte listo','poner un límite claro sin sentir culpa después','cortar la sobreexigencia que te paraliza','reemplazar la autocrítica dura por acción compasiva','recuperar calma en 60 segundos cuando la mente se acelera','dejar de postergar por querer que todo salga perfecto','rodearte de hábitos que cuiden tu paz mental','soltar lo que no controlas y enfocarte en tu siguiente paso','escuchar qué te está pidiendo tu cuerpo y tu mente','construir confianza cumpliendo promesas pequeñas contigo'],
+      openers: ['¿Te pasa que sabes qué hacer pero algo te frena en {area}?','El patrón invisible en {area} que drena tu energía','Guarda este recordatorio de {area} para {angle}','¿Por qué nos cuesta tanto {area}? La respuesta te sorprenderá','Un cambio mental simple en {area} para {angle}','Si hoy te sientes saturado, empieza por {area}','La pregunta honesta sobre {area} que necesitas hacerte hoy','Cómo cuidar tu {area} en medio del ruido diario','¿Con cuál de estos retos de {area} te identificas más?','No es falta de capacidad, es trabajar tu {area}']
+    },
+    {
+      id: 'tendencias', label: 'Tendencias Virales 2026', tags: '#tendencias2026 #viral #reels #estrategia',
+      areas: ['contenido crudo y humano','detrás de escena real','respuestas a comentarios en video','mini-historias de 10 segundos','retos con la comunidad','comparativas antes y después','opiniones honestas de nicho','tutoriales ultra directos','recap semanal del negocio','preguntas polémicas sanas'],
+      angles: ['conectar con tu audiencia mostrando el proceso sin filtros','convertir una duda de comentarios en tu próximo video viral','hacer que la gente elija entre A o B y dispare el algoritmo','contar una lección real en menos de 15 segundos','invitar a la comunidad a opinar y generar debate real','mostrar lo que pasa detrás de tu marca cada día','adaptar un formato viral directamente a tu rubro','generar cercanía real en vez de sonar como un anuncio frío','crear una serie que la gente espere cada semana','pedir reacciones para enviar recursos exclusivos por DM'],
+      openers: ['El formato de {area} que está disparando comentarios ahora','¿Ya probaste {area} para {angle}?','Por qué {area} funciona mejor que los videos súper editados','Cómo adaptar {area} a tu marca hoy para {angle}','La tendencia de {area} que convierte vistas en conversaciones','Deja de hacer anuncios aburridos y usa {area}','¿A o B? Así puedes usar {area} para activar tu comunidad','El giro humano en {area} para {angle}','Si quieres más alcance esta semana, prueba {area}','¿Qué opinas de {area}? Te leemos abajo']
+    },
+    {
+      id: 'estetica', label: 'Estética, Belleza y Cuidado', tags: '#estetica #belleza #skincare #turnos',
+      areas: ['rutina de skincare real','resultados antes y después','cuidados post-tratamiento','mitos de belleza','elección del tratamiento ideal','errores comunes en casa','piel luminosa todo el año','cuidado capilar y facial','turnos y asesoramiento','autoestima y bienestar'],
+      angles: ['elegir el tratamiento adecuado para tu tipo de piel sin gastar de más','evitar el error casero que irrita o apaga tu piel','ver cambios reales desde las primeras sesiones','cuidar tu resultado en casa para que dure el doble','resolver dudas frecuentes antes de agendar tu primera cita','saber qué ingredientes sí funcionan para ti','dedicarte un momento real de autocuidado esta semana','desmentir un mito viral que puede dañar tu piel','mostrar el proceso relajante y seguro de cada sesión','recibir una evaluación personalizada por mensaje directo'],
+      openers: ['¿Sigues cometiendo este error en {area} sin darte cuenta?','Lo que nadie te cuenta antes de elegir {area}','¿Quieres mejorar tu {area}? Haz esto para {angle}','El secreto profesional en {area} para {angle}','¿Te gustaría saber qué necesita tu piel en {area}?','Antes de comprar otro producto para {area}, mira esto','Resultado real en {area}: cómo lograr {angle}','3 señales de que necesitas renovar tu {area} hoy','¿Cuál es tu mayor duda sobre {area}? Te asesoramos','El cambio que notas cuando haces bien tu {area}']
+    },
+    {
+      id: 'gastronomia', label: 'Gastronomía y Locales', tags: '#gastronomia #comida #foodlovers #restaurante',
+      areas: ['platos estrella de la casa','detrás de cocina en vivo','maridajes y promos','ingredientes frescos del día','postres irresistibles','experiencia en el local','pedidos y delivery rápido','menú de temporada','secretos del chef','salidas con amigos o pareja'],
+      angles: ['elegir tu próximo plato favorito solo con verlo','tentarte a probar nuestra especialidad de esta semana','descubrir el detalle artesanal detrás de cada preparación','etiquetar a la persona con la que vendrías a probarlo','aprovechar el menú especial antes de que se agote','conocer nuestro proceso fresco de cocina cada día','decidir dónde comer hoy sin dar mil vueltas','pedir por mensaje y recibirlo caliente en minutos','participar votando el próximo sabor de la carta','reservar tu mesa fácil para este fin de semana'],
+      openers: ['¿Con quién compartirías esto hoy? Mira nuestro {area}','Lo que pasa en nuestra cocina con {area} te va a tentar','¿Antojo real hoy? Descubre {area} para {angle}','El secreto mejor guardado de nuestro {area}','Vota abajo: ¿cuál es tu favorito en {area}?','Si amas comer bien, no puedes perderte {area}','Así preparamos {area} cada día para {angle}','¿Plan para hoy? Resuélvelo con nuestro {area}','Etiqueta a quien te debe una salida por {area}','¿Probaste ya {area}? Cuéntanos qué te pareció']
+    },
+    {
+      id: 'fitness', label: 'Salud, Fitness y Entrenamiento', tags: '#fitness #entrenamiento #salud #habitos',
+      areas: ['entrenar con poco tiempo','técnica correcta sin lesiones','alimentación sostenible','constancia semanal','ganar fuerza y energía','bajar grasa sin dietas extremas','recuperación y descanso','empezar desde cero','motivación real','planes personalizados'],
+      angles: ['lograr resultados visibles entrenando solo 30 minutos','corregir un error de postura que frena tu progreso','comer rico y ordenado sin prohibiciones imposibles','sostener tu rutina aunque tengas semanas ocupadas','recuperar energía física y mental desde la primera semana','evitar el efecto rebote con hábitos que sí disfrutas','dar tu primer paso hoy sin miedo al gimnasio','medir tu avance real más allá de la balanza','combinar fuerza y descanso para transformarte mejor','recibir un plan adaptado a tu nivel y horarios'],
+      openers: ['¿Entrenas fuerte pero no ves cambios en {area}? Mira esto','El error en {area} que frena tus resultados cada semana','Cómo mejorar tu {area} hoy para {angle}','¿Te cuesta mantener la constancia en {area}?','3 ajustes simples en {area} para {angle}','No necesitas vivir en el gimnasio: aplica esto en {area}','¿Cuál es tu objetivo principal hoy en {area}?','Deja las dietas imposibles y enfócate en {area}','Si empiezas hoy con {area}, esto cambia en 30 días','¿Quieres que te ayudemos a armar tu {area}?']
+    },
+    {
+      id: 'inmobiliaria', label: 'Inmobiliaria y Propiedades', tags: '#inmobiliaria #propiedades #inversion #hogar',
+      areas: ['comprar tu primera propiedad','vender más rápido y mejor','invertir en ladrillos','errores al alquilar','valoración real de mercado','oportunidades de zona','recorridos y detalles clave','negociación segura','documentación sin sorpresas','asesoramiento personalizado'],
+      angles: ['evitar errores legales o de precio antes de firmar','identificar propiedades con mayor potencial de valorización','preparar tu inmueble para atraer compradores calificados','comparar zonas y rentabilidad con datos reales','dar el paso a tu nuevo hogar con acompañamiento claro','saber exactamente qué revisar en una visita presencial','negociar mejores condiciones con información real','vender tu propiedad sin malvenderla ni esperar meses','resolver todas tus dudas sobre créditos o financiación','recibir opciones filtradas según tu presupuesto por DM'],
+      openers: ['Antes de comprar o alquilar, revisa esto sobre {area}','El error más costoso en {area} que pocos ven a tiempo','¿Buscas avanzar en {area}? Aplica esto para {angle}','3 puntos clave en {area} que definen una buena decisión','Lo que miran los expertos en {area} antes de cerrar','¿Estás pensando en {area} este año? Mira este consejo','Cómo lograr {angle} en {area} sin dolores de cabeza','¿Qué es lo que más valoras hoy en {area}?','No decidas a ciegas en {area}: revisa este filtro','¿Quieres ver opciones reales en {area}? Escríbenos']
+    }
+  ];
+
+  const revealForms = [
+    'Empieza por {angle}. ¿Te pasa esto seguido? Comenta "QUIERO" y te escribimos por privado para ayudarte.',
+    'La clave está en {angle}. Reacciona con 🔥 si te identificas y te enviamos la guía paso a paso por DM.',
+    'Aplica hoy {angle} y nota la diferencia en {area}. ¿Cuál es tu mayor traba hoy? Te leemos abajo 👇',
+    'Muchos fallan en {area} por no {angle}. Comenta "AYUDA" y nuestro equipo te contacta para verlo contigo.',
+    'Paso práctico: {angle}. Guarda este reel y responde "SÍ" en comentarios si quieres que te ayudemos a implementarlo.',
+    'Cambia el enfoque en {area}: {angle}. ¿Lo aplicarías esta semana? Cuéntanos en comentarios y te respondemos 💬',
+    'El resultado llega cuando logras {angle}. Reacciona con ❤️ o comenta "INFO" y te escribimos directo para asesorarte.',
+    'Antes de rendirte con {area}, prueba {angle}. ¿Qué parte te cuesta más? Déjala abajo y te ayudamos gratis.',
+    'Resumen directo: {angle}. Comparte este video con quien lo necesite y comenta "LISTO" si quieres una mano personalizada.',
+    'Si quieres destrabar {area}, enfócate en {angle}. Escribe "YO" en los comentarios y te contactamos hoy mismo 🚀',
+    'La diferencia real en {area} es {angle}. ¿A ti qué te ha funcionado mejor? Debatamos abajo 👇',
+    'No lo hagas solo: empieza por {angle}. Comenta "QUIERO AYUDA" y te mandamos un mensaje directo con el plan.'
+  ];
+
+  const fill = (s, area, angle) => s.replaceAll('{area}', area).replaceAll('{angle}', angle);
+  const all = [];
+
+  for (const theme of themes) {
+    let n = 0;
+    for (const area of theme.areas) {
+      for (const angle of theme.angles) {
+        const opening = theme.openers[n % theme.openers.length];
+        const reveal = fill(revealForms[(n + Math.floor(n / theme.areas.length)) % revealForms.length], area, angle);
+        all.push({
+          id: `${theme.id}-${String(n + 1).padStart(3, '0')}`,
+          topicId: theme.id,
+          topic: theme.label,
+          badge: theme.label.toUpperCase().slice(0, 22),
+          hook: fill(opening, area, angle),
+          reveal,
+          description: `${fill(opening, area, angle)} — ${reveal}`,
+          hashtags: theme.tags
+        });
+        n++;
+      }
+    }
+  }
+
+  for (const [slotId, bank] of Object.entries(greetingBanks)) {
+    bank.items.forEach((item, idx) => {
+      all.push({
+        id: `${slotId}-${String(idx + 1).padStart(3, '0')}`,
+        topicId: slotId,
+        topic: bank.label,
+        badge: slotId === 'buenos-dias' ? 'BUENOS DÍAS' : slotId === 'buenas-tardes' ? 'BUENAS TARDES' : 'BUENAS NOCHES',
+        hook: item.hook,
+        reveal: item.reveal,
+        description: `${item.hook} ${item.reveal}`,
+        hashtags: bank.tags
+      });
+    });
+  }
+
+  function shuffled(items) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function resolveTopicForClient(meta = {}) {
+    const haystack = `${meta.topic || ''} ${meta.niche || ''} ${meta.industry || ''} ${meta.rubro || ''} ${meta.name || ''} ${meta.handle || ''} ${meta.description || ''}`.toLowerCase();
+    if (!haystack.trim()) return 'marketing';
+    const rules = [
+      [/trad|forex|cripto|crypto|bolsa|broker|futuros|nasdaq|btc/, 'trading'],
+      [/estet|bellez|skin|uñas|nail|peluq|salon|spa|makeup|maquill|depil|lash|cejas|beauty/, 'estetica'],
+      [/gastro|restaur|cafe|café|pizza|burger|comida|food|bar|pastel|panader|sushi|cocina/, 'gastronomia'],
+      [/fit|gym|entren|nutri|salud|pilates|yoga|crossfit|deport|coach/, 'fitness'],
+      [/inmob|propied|real estate|alquil|casa|depto|arquitect|construct/, 'inmobiliaria'],
+      [/ia\b|inteligencia|automat|bot|software|tech|saas|app|digital/, 'ia'],
+      [/finanz|ahorr|invers|contab|impuest|econom/, 'finanzas'],
+      [/dinero|presup|deuda|sueldo/, 'dinero'],
+      [/psicol|terap|mental|bienestar|mindset|coach/, 'psicologia'],
+      [/creador|reel|tiktok|youtube|podcast|influenc/, 'creadores'],
+      [/productiv|habit|tiemp|organiz/, 'productividad'],
+      [/emprend|negoci|pyme|tienda|comercio|local|venta/, 'emprendimiento'],
+      [/market|agencia|publicidad|redes|social/, 'marketing']
+    ];
+    for (const [re, id] of rules) {
+      if (re.test(haystack)) return id;
+    }
+    return 'marketing';
+  }
+
+  const CUSTOM_DB_KEY = 'reels-factory-custom-csv-db-v1';
+  let customLists = [];
+
+  function loadCustomLists() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CUSTOM_DB_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        customLists = saved
+          .filter(l => l && l.id && l.label && Array.isArray(l.items) && l.items.length)
+          .map(l => ({
+            id: String(l.id),
+            label: String(l.label),
+            createdAt: l.createdAt || new Date().toISOString(),
+            items: l.items.map((item, idx) => ({
+              id: String(item.id || `${l.id}-${String(idx + 1).padStart(3, '0')}`),
+              topicId: String(l.id),
+              topic: String(l.label),
+              badge: String(item.badge || l.label.toUpperCase().slice(0, 22)),
+              hook: String(item.hook || ''),
+              reveal: String(item.reveal || ''),
+              description: String(item.description || ''),
+              hashtags: String(item.hashtags || '')
+            })).filter(x => x.hook.trim())
+          }))
+          .filter(l => l.items.length > 0);
+      }
+    } catch (_) {
+      customLists = [];
+    }
+  }
+
+  function persistCustomLists() {
+    try {
+      localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customLists));
+    } catch (_) {}
+  }
+
+  loadCustomLists();
+
+  const slotNow = getTimeGreetingSlot();
+  const baseThemeList = [
+    { id: 'saludo-hora', label: `🕒 Saludo automático según la hora (Ahora: ${slotNow.label})`, count: 36 },
+    { id: 'buenos-dias', label: greetingBanks['buenos-dias'].label, count: greetingBanks['buenos-dias'].items.length },
+    { id: 'buenas-tardes', label: greetingBanks['buenas-tardes'].label, count: greetingBanks['buenas-tardes'].items.length },
+    { id: 'buenas-noches', label: greetingBanks['buenas-noches'].label, count: greetingBanks['buenas-noches'].items.length },
+    ...themes.map(t => ({ id: t.id, label: t.label, count: t.areas.length * t.angles.length }))
+  ];
+
+  function getAllItems() {
+    const customItems = customLists.flatMap(l => l.items);
+    return [...customItems, ...all];
+  }
+
+  function getThemesList() {
+    const customThemes = customLists.map(l => ({
+      id: l.id,
+      label: `📂 ${l.label}`,
+      count: l.items.length,
+      custom: true,
+      createdAt: l.createdAt
+    }));
+    return [...customThemes, ...baseThemeList];
+  }
+
+  function addCustomList({ id, label, items }) {
+    const cleanLabel = String(label || 'Listado CSV').trim() || 'Listado CSV';
+    const slug = cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'csv';
+    const listId = id || `csv-${slug}-${Date.now().toString(36)}`;
+    const normalized = (Array.isArray(items) ? items : [])
+      .map((item, idx) => ({
+        id: `${listId}-${String(idx + 1).padStart(3, '0')}`,
+        topicId: listId,
+        topic: cleanLabel,
+        badge: String(item.badge || cleanLabel.toUpperCase().slice(0, 22)),
+        hook: String(item.hook || '').trim(),
+        reveal: String(item.reveal || '').trim(),
+        description: String(item.description || '').trim(),
+        hashtags: String(item.hashtags || '').trim()
+      }))
+      .filter(x => x.hook);
+
+    if (!normalized.length) {
+      throw new Error('El CSV no contiene guiones válidos con gancho.');
+    }
+
+    const entry = {
+      id: listId,
+      label: cleanLabel,
+      createdAt: new Date().toISOString(),
+      items: normalized
+    };
+    const existingIdx = customLists.findIndex(l => l.id === listId);
+    if (existingIdx >= 0) customLists[existingIdx] = entry;
+    else customLists.unshift(entry);
+
+    persistCustomLists();
+    return entry;
+  }
+
+  function removeCustomList(listId) {
+    const before = customLists.length;
+    customLists = customLists.filter(l => l.id !== listId);
+    if (customLists.length !== before) {
+      persistCustomLists();
+      return true;
+    }
+    return false;
+  }
+
+  function getCustomLists() {
+    return customLists.map(l => ({
+      id: l.id,
+      label: l.label,
+      count: l.items.length,
+      createdAt: l.createdAt
+    }));
+  }
+
+  window.ReelsIdeaLibrary = {
+    get themes() {
+      return getThemesList();
+    },
+    get total() {
+      return all.length + customLists.reduce((acc, l) => acc + l.items.length, 0);
+    },
+    getTimeGreetingSlot,
+    resolveTopicForClient,
+    addCustomList,
+    removeCustomList,
+    getCustomLists,
+    all: () => getAllItems().map(x => ({ ...x })),
+    pick(id, count) {
+      let targetId = id || 'all';
+      if (targetId === 'saludo-hora') {
+        targetId = getTimeGreetingSlot().id;
+      }
+      const combined = getAllItems();
+      const pool = targetId === 'all'
+        ? combined
+        : combined.filter(x => x.topicId === targetId || x.id.startsWith(`${targetId}-`));
+      const effectivePool = pool.length ? pool : combined;
+      const n = Math.min(Math.max(1, Number(count) || 12), effectivePool.length);
+      return shuffled(effectivePool).slice(0, n).map(x => ({ ...x }));
+    },
+    csv(items) {
+      const list = Array.isArray(items) ? items : getAllItems();
+      const cell = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+      return '\uFEFFgancho,revelacion,descripcion,hashtags,etiqueta\r\n'
+        + list.map(x => [x.hook, x.reveal, x.description, x.hashtags, x.badge || ''].map(cell).join(',')).join('\r\n');
+    }
+  };
+})();
